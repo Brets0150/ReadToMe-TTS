@@ -27,6 +27,17 @@ try:
 except Exception:
     pass
 
+# piper-tts >= 1.5 renamed the import package to piper_tts. Its espeak-ng-data
+# directory is required for phonemization; without it the app crashes at the
+# first synthesis, after the voice has already loaded.
+try:
+    d, b, h = collect_all("piper_tts")
+    extra_datas += d
+    extra_binaries += b
+    extra_hiddenimports += h
+except Exception:
+    pass
+
 # piper_phonemize — may be a native extension, not a Python package.
 # On Windows it's typically bundled as DLLs alongside piper, so we just
 # collect its dynamic libs if available. No collect_all (it's not a package).
