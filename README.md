@@ -58,7 +58,7 @@ Even on modest hardware, the time from pressing the hotkey to hearing speech is 
 
 ## Quick Start
 
-The fastest way to get started is to download the installer from the [Releases](../../releases) page and run it on your Windows system. The installer includes four bundled voice models and everything you need — no Python or additional setup required.
+The fastest way to get started is to download the installer from the [Releases](../../releases) page and run it on your Windows system. The installer includes five bundled voice models (four US English, one Mandarin Chinese) and everything you need — no Python or additional setup required.
 
 ## How It Works
 
@@ -110,7 +110,7 @@ ReadToMe is fully open source and we believe in complete transparency about what
 | What | Location | Why |
 |---|---|---|
 | ReadToMe application | `C:\Program Files\ReadToMe\` | The main application and all of its bundled dependencies (see [Dependencies](#dependencies) below). This is a self-contained build — **no Python installation is required**. The application, the Python runtime, and all libraries are packaged together by [PyInstaller](https://pyinstaller.org/). |
-| Voice model files | `C:\Program Files\ReadToMe\models\` | Four [Piper TTS](https://github.com/rhasspy/piper) neural voice models (`.onnx` files). These are the AI models that convert text to speech locally on your machine. No data is sent to the internet. |
+| Voice model files | `C:\Program Files\ReadToMe\models\` | Five [Piper TTS](https://github.com/rhasspy/piper) neural voice models (`.onnx` files): four US English and one Mandarin Chinese. These are the AI models that convert text to speech locally on your machine. No data is sent to the internet. |
 | Tray icon | `C:\Program Files\ReadToMe\readtome\resources\` | The system tray icon image displayed in your taskbar. |
 | User config | `%USERPROFILE%\.readtome\config.json` | Your settings (selected voice, hotkey, speed, pitch). Created on first launch, not by the installer. |
 | Log file | `%USERPROFILE%\.readtome\readtome.log` | Application log for troubleshooting. Created on first launch. |
@@ -195,7 +195,7 @@ The easiest way to get a fully working development environment:
 This script will:
 1. Create a Python virtual environment (`.venv/`)
 2. Install all dependencies including dev/build tools (PyInstaller, pytest)
-3. Download the 4 bundled voice models (amy, kristin, kusal, ryan) if missing
+3. Download the bundled voice models (amy, kristin, kusal, ryan, huayan) if missing
 4. Check for and install [Inno Setup](https://jrsoftware.org/isinfo.php) if not present (needed by `build.bat` to create the Windows installer — see [Building the Installer](#building-the-installer) for details)
 5. Launch ReadToMe in debug mode with verbose logging
 
@@ -222,7 +222,7 @@ py -3.12 -m venv .venv
 # Install in editable mode with dev dependencies
 pip install -e ".[dev]"
 
-# Download the 4 bundled voice models
+# Download the bundled voice models
 .\download-voices.ps1
 # Or download just one manually — each voice needs both .onnx and .onnx.json files
 # placed in the models/ directory
@@ -269,7 +269,7 @@ The build script will:
 
 Output:
 - `dist\ReadToMe\ReadToMe.exe` — Portable application (no install needed, just run it)
-- `dist\ReadToMe_Portable_<version>.zip` — Full portable zip with all 4 bundled voices
+- `dist\ReadToMe_Portable_<version>.zip` — Full portable zip with all bundled voices
 - `dist\ReadToMe_Portable_lite_<version>.zip` — Lite portable zip with Kristin voice only
 - `dist\installer\ReadToMe_Setup_<version>.exe` — Windows installer with setup wizard
 
@@ -295,18 +295,25 @@ ReadToMe uses [Piper](https://github.com/rhasspy/piper) voice models. Each voice
 
 ### Bundled Voices
 
-The installer ships with four medium-quality US English voices:
+The installer ships with five medium-quality voices: four US English and one Mandarin Chinese.
 
-| Voice | Description |
-|---|---|
-| Amy | Female voice (default) |
-| Kristin | Female voice |
-| Kusal | Male voice |
-| Ryan | Male voice |
+| Voice   | Language | Description            |
+| ------- | -------- | ---------------------- |
+| Amy     | en_US    | Female voice (default) |
+| Kristin | en_US    | Female voice           |
+| Kusal   | en_US    | Male voice             |
+| Ryan    | en_US    | Male voice             |
+| Huayan  | zh_CN    | Female voice (Mandarin) |
+
+> **Chinese voice notes**
+>
+> * The bundled `zh_CN-huayan-medium` model is the **1.0.0** release. It uses espeak phonemes, which ReadToMe already ships, so it needs no extra Python dependencies.
+> * Newer `zh_CN-huayan-medium` releases (piper **1.5.0+**) use pinyin phonemes and require the optional `piper-tts[zh]` extras (g2pW, sentence-stream, unicode-rbnf). Selecting one of those without the extras installed now reports the voice as unusable instead of silently failing.
+> * The voice's dataset license is listed as *Unknown* in its upstream `MODEL_CARD`. Check it before redistributing builds outside personal use.
 
 ### Downloading Additional Voices
 
-To download all 20 available US English voices (27 variants across low/medium/high quality):
+To download all 20 available US English voices (27 variants across low/medium/high quality) plus the Mandarin Chinese voice:
 
 ```powershell
 # Windows
@@ -316,7 +323,7 @@ To download all 20 available US English voices (27 variants across low/medium/hi
 ./download-voices.sh
 ```
 
-These scripts download from the [Piper voices repository](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US) on Hugging Face. Already-downloaded voices are skipped.
+These scripts download from the [Piper voices repository](https://huggingface.co/rhasspy/piper-voices) on Hugging Face. Already-downloaded voices are skipped.
 
 ### Repackaging with Different Voices
 
@@ -342,7 +349,7 @@ Each voice subdirectory contains quality variants (low, medium, high). Medium qu
 
 | Script | Platform | Purpose |
 |---|---|---|
-| `run-dev.ps1` / `run-dev.sh` | Windows / Linux | Full developer setup: venv, deps, 4 bundled voices, Inno Setup, launch in debug mode |
+| `run-dev.ps1` / `run-dev.sh` | Windows / Linux | Full developer setup: venv, deps, bundled voices, Inno Setup, launch in debug mode |
 | `download-voices.ps1` / `download-voices.sh` | Windows / Linux | Download all available Piper US English voice models |
 | `build.bat` | Windows | Build the portable .exe and installer (auto-installs build tools) |
 | `build-linux.sh` | Linux | Cross-compile the Windows installer using Wine |

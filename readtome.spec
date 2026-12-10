@@ -58,6 +58,9 @@ a = Analysis(
         (os.path.join("models", "en_US-kusal-medium.onnx.json"), "models"),
         (os.path.join("models", "en_US-ryan-medium.onnx"), "models"),
         (os.path.join("models", "en_US-ryan-medium.onnx.json"), "models"),
+        # Bundled Mandarin Chinese voice (espeak phoneme type, no g2pW needed)
+        (os.path.join("models", "zh_CN-huayan-medium.onnx"), "models"),
+        (os.path.join("models", "zh_CN-huayan-medium.onnx.json"), "models"),
         # Tray icon resources
         (os.path.join("readtome", "resources"), os.path.join("readtome", "resources")),
     ] + extra_datas,

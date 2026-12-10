@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # =============================================================================
-# ReadToMe-TTS — Download All Piper English (US) Voices
+# ReadToMe-TTS — Download Piper Voices (US English + Mandarin Chinese)
 # =============================================================================
 #
-# Downloads all available en_US voice models from Hugging Face into the
-# models/ directory. Each voice requires two files: .onnx and .onnx.json
+# Downloads all available en_US voice models, plus the zh_CN huayan voice,
+# from Hugging Face into the models/ directory. Each voice requires two
+# files: .onnx and .onnx.json
 #
 # Usage:
 #   chmod +x download-voices.sh
 #   ./download-voices.sh
 #
-# Source: https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US
+# Source: https://huggingface.co/rhasspy/piper-voices
 #
 set -euo pipefail
 
@@ -95,6 +96,60 @@ for entry in "${VOICES[@]}"; do
 
         onnx_url="${BASE_URL}/${voice_name}/${quality}/${onnx_file}"
         json_url="${BASE_URL}/${voice_name}/${quality}/${json_file}"
+
+        echo -ne "  ${YELLOW}[DOWN] ${filename}${NC}"
+
+        if [ ! -f "$json_path" ]; then
+            if ! wget -q -O "$json_path" "$json_url" 2>/dev/null; then
+                echo -e "\r  ${RED}[FAIL] ${filename} — download error${NC}"
+                rm -f "$onnx_path" "$json_path"
+                failed=$((failed + 1))
+                continue
+            fi
+        fi
+
+        if [ ! -f "$onnx_path" ]; then
+            if ! wget -q --show-progress -O "$onnx_path" "$onnx_url"; then
+                echo -e "\r  ${RED}[FAIL] ${filename} — download error${NC}"
+                rm -f "$onnx_path" "$json_path"
+                failed=$((failed + 1))
+                continue
+            fi
+        fi
+
+        echo -e "\r  ${GREEN}[ OK ] ${filename}${NC}                    "
+        downloaded=$((downloaded + 1))
+    done
+done
+
+# ── Mandarin Chinese voices ──────────────────────────────────────────────
+# Use the 1.0.0 huayan voice: it is espeak-based and needs no extra
+# dependencies (the 1.5.0 pinyin voice requires piper-tts[zh]).
+ZH_BASE_URL="https://huggingface.co/rhasspy/piper-voices/resolve/main/zh/zh_CN"
+ZH_VOICES=(
+    "huayan:medium"
+)
+
+for entry in "${ZH_VOICES[@]}"; do
+    voice_name="${entry%%:*}"
+    qualities="${entry#*:}"
+    IFS=',' read -ra quals <<< "$qualities"
+
+    for quality in "${quals[@]}"; do
+        filename="zh_CN-${voice_name}-${quality}"
+        onnx_file="${filename}.onnx"
+        json_file="${filename}.onnx.json"
+        onnx_path="${MODELS_DIR}/${onnx_file}"
+        json_path="${MODELS_DIR}/${json_file}"
+
+        if [ -f "$onnx_path" ] && [ -f "$json_path" ]; then
+            echo -e "  ${GRAY}[SKIP] ${filename} (already downloaded)${NC}"
+            skipped=$((skipped + 1))
+            continue
+        fi
+
+        onnx_url="${ZH_BASE_URL}/${voice_name}/${quality}/${onnx_file}"
+        json_url="${ZH_BASE_URL}/${voice_name}/${quality}/${json_file}"
 
         echo -ne "  ${YELLOW}[DOWN] ${filename}${NC}"
 
