@@ -74,7 +74,12 @@ class ReadToMeApp:
         self._tray.update_tooltip("ReadToMe - Loading voice...")
         try:
             self._tts.load_model(model_path)
-            self._tts.warmup()
+            if not self._tts.warmup():
+                error = self._tts.warmup_error or "synthesis failed"
+                logger.error("Voice loaded but cannot synthesize: %s", error)
+                self._tray.update_tooltip(f"ReadToMe - Voice unusable: {error}")
+                return
+
             self._update_ready_tooltip()
             logger.info("Model loaded, ready to use")
         except Exception as e:
@@ -94,8 +99,8 @@ class ReadToMeApp:
         if self._paused:
             logger.debug("Hotkey pressed but app is paused, ignoring")
             return
-        if not self._tts.is_loaded:
-            logger.warning("Model not loaded yet, ignoring hotkey")
+        if not self._tts.is_usable:
+            logger.warning("No usable voice loaded, ignoring hotkey")
             return
 
         # If already speaking, stop current and start new
@@ -121,7 +126,7 @@ class ReadToMeApp:
             logger.error("TTS error: %s", e, exc_info=True)
         finally:
             self._speaking = False
-            if self._tts.is_loaded:
+            if self._tts.is_usable:
                 self._update_ready_tooltip()
 
     def _speak_streaming(self, text: str):
