@@ -35,15 +35,19 @@ $ModelsDir = Join-Path $ProjectDir "models"
 $RequiredPyMajor = 3
 $RequiredPyMinor = 12
 
-# The 4 bundled voices (medium quality)
+# The bundled voices (medium quality). Lang/Prefix default to US English and
+# are only overridden by voices from other languages.
 $BundledVoices = @(
     @{ Name = "amy";     Folder = "amy";     Quality = "medium" }
     @{ Name = "kristin"; Folder = "kristin"; Quality = "medium" }
     @{ Name = "kusal";   Folder = "kusal";   Quality = "medium" }
     @{ Name = "ryan";    Folder = "ryan";    Quality = "medium" }
+    # Mandarin Chinese. The 1.0.0 voice uses espeak phonemes, so it needs no
+    # extra Python dependencies. The 1.5.0 pinyin voice would require g2pW.
+    @{ Name = "huayan";  Folder = "huayan";  Quality = "medium"; Lang = "zh/zh_CN"; Prefix = "zh_CN" }
 )
 
-$BaseUrl = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US"
+$VoicesRawUrl = "https://huggingface.co/rhasspy/piper-voices/resolve/main"
 
 $StepCount = 4
 if (-not $NoBuild) { $StepCount = 5 }
@@ -183,7 +187,8 @@ if (-not (Test-Path $ModelsDir)) {
 
 $allPresent = $true
 foreach ($Voice in $BundledVoices) {
-    $fileName = "en_US-$($Voice.Name)-$($Voice.Quality)"
+    $prefix = if ($Voice.Prefix) { $Voice.Prefix } else { "en_US" }
+    $fileName = "$prefix-$($Voice.Name)-$($Voice.Quality)"
     $onnxPath = Join-Path $ModelsDir ($fileName + ".onnx")
     $jsonPath = Join-Path $ModelsDir ($fileName + ".onnx.json")
     if (-not ((Test-Path $onnxPath) -and (Test-Path $jsonPath))) {
@@ -194,11 +199,13 @@ foreach ($Voice in $BundledVoices) {
 
 if ($allPresent) {
     $voiceNames = ($BundledVoices | ForEach-Object { $_.Name }) -join ", "
-    Write-Host "[$step/$StepCount] All 4 bundled voices present ($voiceNames)" -ForegroundColor Green
+    Write-Host "[$step/$StepCount] All bundled voices present ($voiceNames)" -ForegroundColor Green
 } else {
     Write-Host "[$step/$StepCount] Downloading bundled voice models..." -ForegroundColor Yellow
     foreach ($Voice in $BundledVoices) {
-        $fileName = "en_US-$($Voice.Name)-$($Voice.Quality)"
+        $prefix = if ($Voice.Prefix) { $Voice.Prefix } else { "en_US" }
+        $lang = if ($Voice.Lang) { $Voice.Lang } else { "en/en_US" }
+        $fileName = "$prefix-$($Voice.Name)-$($Voice.Quality)"
         $onnxFile = $fileName + ".onnx"
         $jsonFile = $fileName + ".onnx.json"
         $onnxPath = Join-Path $ModelsDir $onnxFile
@@ -209,7 +216,7 @@ if ($allPresent) {
             continue
         }
 
-        $voiceUrl = "$BaseUrl/$($Voice.Folder)/$($Voice.Quality)"
+        $voiceUrl = "$VoicesRawUrl/$lang/$($Voice.Folder)/$($Voice.Quality)"
         Write-Host "      [DOWN] $fileName ..." -ForegroundColor Yellow -NoNewline
 
         try {

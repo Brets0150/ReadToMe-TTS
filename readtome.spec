@@ -27,6 +27,17 @@ try:
 except Exception:
     pass
 
+# piper-tts >= 1.5 renamed the import package to piper_tts. Its espeak-ng-data
+# directory is required for phonemization; without it the app crashes at the
+# first synthesis, after the voice has already loaded.
+try:
+    d, b, h = collect_all("piper_tts")
+    extra_datas += d
+    extra_binaries += b
+    extra_hiddenimports += h
+except Exception:
+    pass
+
 # piper_phonemize — may be a native extension, not a Python package.
 # On Windows it's typically bundled as DLLs alongside piper, so we just
 # collect its dynamic libs if available. No collect_all (it's not a package).
@@ -58,6 +69,9 @@ a = Analysis(
         (os.path.join("models", "en_US-kusal-medium.onnx.json"), "models"),
         (os.path.join("models", "en_US-ryan-medium.onnx"), "models"),
         (os.path.join("models", "en_US-ryan-medium.onnx.json"), "models"),
+        # Bundled Mandarin Chinese voice (espeak phoneme type, no g2pW needed)
+        (os.path.join("models", "zh_CN-huayan-medium.onnx"), "models"),
+        (os.path.join("models", "zh_CN-huayan-medium.onnx.json"), "models"),
         # Tray icon resources
         (os.path.join("readtome", "resources"), os.path.join("readtome", "resources")),
     ] + extra_datas,

@@ -17,6 +17,8 @@ class TTSEngine:
         self._config = config
         self._voice = None
         self._loaded = False
+        self._usable = False
+        self._warmup_error: str | None = None
 
     def load_model(self, model_path: str | None = None):
         from piper.voice import PiperVoice
@@ -27,6 +29,11 @@ class TTSEngine:
         self._voice = PiperVoice.load(path)
         t_load = time.perf_counter() - t0
         self._loaded = True
+        # Loaded does not mean usable: a voice whose phonemizer is missing
+        # (e.g. a Chinese pinyin model without g2pW) loads fine but can never
+        # synthesize. Only warmup() can prove it works.
+        self._usable = False
+        self._warmup_error = None
         if model_path:
             self._config.model_path = model_path
         logger.info(
@@ -34,25 +41,45 @@ class TTSEngine:
             t_load, self._voice.config.sample_rate,
         )
 
-    def warmup(self):
+    def warmup(self) -> bool:
         """Run a tiny throwaway synthesis right after load.
 
         ONNX Runtime does lazy allocation/graph optimization on the first
         inference, which otherwise lands on the user's first hotkey press.
+
+        :return: True if synthesis works, False otherwise.
         """
         if not self._voice:
-            return
+            return False
+
         t0 = time.perf_counter()
         try:
             for _ in self._voice.synthesize("Hi.", syn_config=self._make_syn_config()):
                 pass
-            logger.debug("Warmup synthesis done in %.2fs", time.perf_counter() - t0)
         except Exception as e:
+            self._usable = False
+            self._warmup_error = str(e)
             logger.warning("Warmup synthesis failed: %s", e)
+            return False
+
+        self._usable = True
+        self._warmup_error = None
+        logger.debug("Warmup synthesis done in %.2fs", time.perf_counter() - t0)
+        return True
 
     @property
     def is_loaded(self) -> bool:
         return self._loaded
+
+    @property
+    def is_usable(self) -> bool:
+        """True when the loaded voice has proven it can synthesize audio."""
+        return self._usable
+
+    @property
+    def warmup_error(self) -> str | None:
+        """Reason the loaded voice failed warmup synthesis, if any."""
+        return self._warmup_error
 
     @property
     def sample_rate(self) -> int:

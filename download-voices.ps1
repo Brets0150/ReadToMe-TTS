@@ -1,19 +1,20 @@
 # =============================================================================
-# ReadToMe-TTS - Download All Piper English (US) Voices
+# ReadToMe-TTS - Download Piper Voices (US English + Mandarin Chinese)
 # =============================================================================
 #
-# Downloads all available en_US voice models from Hugging Face into the
-# models/ directory. Each voice requires two files: .onnx and .onnx.json
+# Downloads all available en_US voice models, plus the zh_CN huayan voice,
+# from Hugging Face into the models/ directory. Each voice requires two
+# files: .onnx and .onnx.json
 #
 # Usage:
 #   .\download-voices.ps1
 #
-# Source: https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US
+# Source: https://huggingface.co/rhasspy/piper-voices
 #
 
 $ErrorActionPreference = "Stop"
 
-$BaseUrl = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US"
+$VoicesRawUrl = "https://huggingface.co/rhasspy/piper-voices/resolve/main"
 $ModelsDir = Join-Path $PSScriptRoot "models"
 
 # All available en_US voices with their quality levels
@@ -38,6 +39,9 @@ $Voices = @(
     @{ Name = "reza_ibrahim";   Qualities = @("medium") }
     @{ Name = "ryan";           Qualities = @("low", "medium", "high") }
     @{ Name = "sam";            Qualities = @("medium") }
+    # Mandarin Chinese. Use the 1.0.0 voice: it is espeak-based and needs no
+    # extra dependencies (the 1.5.0 pinyin voice requires piper-tts[zh]).
+    @{ Name = "huayan";         Qualities = @("medium"); Lang = "zh/zh_CN"; Prefix = "zh_CN" }
 )
 
 Write-Host "============================================" -ForegroundColor Cyan
@@ -66,7 +70,9 @@ $Failed = 0
 
 foreach ($Voice in $Voices) {
     foreach ($Quality in $Voice.Qualities) {
-        $FileName = "en_US-" + $Voice.Name + "-" + $Quality
+        $Prefix = if ($Voice.Prefix) { $Voice.Prefix } else { "en_US" }
+        $Lang = if ($Voice.Lang) { $Voice.Lang } else { "en/en_US" }
+        $FileName = $Prefix + "-" + $Voice.Name + "-" + $Quality
         $OnnxFile = $FileName + ".onnx"
         $JsonFile = $FileName + ".onnx.json"
         $OnnxPath = Join-Path $ModelsDir $OnnxFile
@@ -79,8 +85,8 @@ foreach ($Voice in $Voices) {
             continue
         }
 
-        $OnnxUrl = $BaseUrl + "/" + $Voice.Name + "/" + $Quality + "/" + $OnnxFile
-        $JsonUrl = $BaseUrl + "/" + $Voice.Name + "/" + $Quality + "/" + $JsonFile
+        $OnnxUrl = $VoicesRawUrl + "/" + $Lang + "/" + $Voice.Name + "/" + $Quality + "/" + $OnnxFile
+        $JsonUrl = $VoicesRawUrl + "/" + $Lang + "/" + $Voice.Name + "/" + $Quality + "/" + $JsonFile
 
         Write-Host "  [DOWN] $FileName" -ForegroundColor Yellow -NoNewline
 
